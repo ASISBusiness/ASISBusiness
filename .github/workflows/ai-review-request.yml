@@ -1,0 +1,21 @@
+name: ASISBUSINESS AI Review Request
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+
+# This workflow handles untrusted PR events only. It receives no secrets
+# and has no write permissions. The privileged reviewer runs separately
+# from the default branch after this workflow completes.
+permissions: {}
+
+concurrency:
+  group: asisbusiness-ai-review-request-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  request:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Signal advisory review request
+        run: echo "Advisory AI review requested. No pull-request code is checked out or executed.";
