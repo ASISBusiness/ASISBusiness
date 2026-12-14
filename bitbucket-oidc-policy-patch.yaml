@@ -1,0 +1,34 @@
+# Add these statements to the CloudFormationValidateAndDeploy policy
+# attached to BitbucketPipelines-CFN-DeployRole.
+#
+# Resource scoping follows the stack resource form for the change-set actions
+# used by this gate. ListStacks and ValidateTemplate are resource-level "*".
+# This is a patch only: bitbucket-oidc-role.yaml was not present in the source
+# branch, so no AWS role template has been modified.
+
+              - Sid: AllowChangeSetReviewAndExecute
+                Effect: Allow
+                Action:
+                  - cloudformation:DescribeChangeSet
+                  - cloudformation:ExecuteChangeSet
+                  - cloudformation:DeleteChangeSet
+                  - cloudformation:ListChangeSets
+                Resource: !Sub 'arn:\${AWS::Partition}:cloudformation:\${AWS::Region}:\${AWS::AccountId}:stack/\${StackName}/*'
+
+              - Sid: AllowTemplateSummary
+                Effect: Allow
+                Action:
+                  - cloudformation:GetTemplateSummary
+                Resource: !Sub 'arn:\${AWS::Partition}:cloudformation:\${AWS::Region}:\${AWS::AccountId}:stack/\${StackName}/*'
+
+              - Sid: AllowListStacksAndValidateTemplate
+                Effect: Allow
+                Action:
+                  - cloudformation:ListStacks
+                  - cloudformation:ValidateTemplate
+                Resource: '*'
+
+# Review the complete role policy and the AWS Service Authorization Reference
+# before applying. The gate also requires the existing permissions for
+# sts:AssumeRoleWithWebIdentity (trust policy), cloudformation:CreateChangeSet,
+# DescribeStacks, ExecuteChangeSet, and any template-specific service actions.

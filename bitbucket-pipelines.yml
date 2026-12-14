@@ -1,0 +1,67 @@
+# Bitbucket Pipelines configuration.
+# oidc-migration is deliberately validation-only. Production execution exists
+# only on main and always requires the single manual Production deployment step.
+
+definitions:
+  steps:
+    - step: &template-lint
+        name: Static checks and CloudFormation lint
+        image: python:3.11
+        script:
+          - |
+            if [ -f template.yaml ]; then
+              pip install --no-cache-dir cfn-lint
+              cfn-lint -I template.yaml
+            else
+              echo "CloudFormation lint skipped: template.yaml is not present in this repository yet."
+            fi
+    - step: &aws-template-validation
+        name: Validate CloudFormation template (OIDC)
+        image: amazon/aws-cli:2.15.0
+        oidc: true
+        script:
+          - |
+            if [ -f template.yaml ]; then
+              source ci/assume-role.sh
+              aws cloudformation validate-template --region "$AWS_DEFAULT_REGION" --template-body file://template.yaml
+            else
+              echo "AWS template validation skipped: template.yaml is not present. No deployment is possible until it is added."
+            fi
+    - step: &shell-check
+        name: Shell syntax checks
+        image: bash:5.2
+        script:
+          - bash -n ci/assume-role.sh ci/prepare-changeset.sh ci/execute-changeset.sh
+
+pipelines:
+  default:
+    - parallel:
+        - step: *template-lint
+        - step: *shell-check
+  branches:
+    oidc-migration:
+      - parallel:
+          - step: *template-lint
+          - step: *shell-check
+          - step: *aws-template-validation
+    main:
+      - parallel:
+          - step: *template-lint
+          - step: *shell-check
+          - step: *aws-template-validation
+      - step:
+          name: Prepare and Review Change Set
+          image: amazon/aws-cli:2.15.0
+          oidc: true
+          script:
+            - bash ci/prepare-changeset.sh
+          artifacts:
+            - changeset/**
+      - step:
+          name: Execute Approved Change Set
+          image: amazon/aws-cli:2.15.0
+          oidc: true
+          deployment: Production
+          trigger: manual
+          script:
+            - bash ci/execute-changeset.sh
