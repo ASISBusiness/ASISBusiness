@@ -306,16 +306,21 @@ def main(argv: list[str]) -> int:
     if json_output:
         print(json.dumps({
             "structural_valid": True,
+            "manifest_consistent": not errors,
             "manifest_acceptance_declared": accepted,
             "evidence_authenticated": False,
             "errors": errors,
         }, sort_keys=True))
+    elif errors:
+        print("MANIFEST_INCONSISTENT", file=sys.stderr)
+        for error in errors:
+            print(f"INVALID: {error}", file=sys.stderr)
+        print("EVIDENCE_NOT_AUTHENTICATED", file=sys.stderr)
+        return 1
     else:
         print("STRUCTURE_VALID: manifest structure and consistency checks passed.")
         print("EVIDENCE_NOT_AUTHENTICATED: external evidence and reviewer independence were not independently verified.")
         print("MANIFEST_ACCEPTANCE_DECLARED" if accepted else "ASSURANCE_NOT_ACCEPTED")
-        for error in errors:
-            print(f"INVALID: {error}", file=sys.stderr)
 
     if errors:
         return 1
