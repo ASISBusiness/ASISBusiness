@@ -1,0 +1,108 @@
+{
+  "manifest_version": 1,
+  "project": "ASISBUSINESS",
+  "scope": "Example only; replace with a precisely bounded review scope",
+  "review_period": "YYYY-MM-DD/YYYY-MM-DD",
+  "overall_status": "BLOCKED",
+  "critical_findings_open": true,
+  "protocols": {
+    "governance_authorization": {
+      "status": "NOT_STARTED",
+      "controls": [
+        {
+          "control_id": "GOV-001",
+          "description": "Privileged role and permission inventory",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "control_id": "GOV-002",
+          "description": "Temporary grant, revocation, and retained-role disposition",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "control_id": "GOV-003",
+          "description": "Authorization exceptions, owner, and independent review",
+          "status": "NOT_STARTED",
+          "evidence": []
+        }
+      ]
+    },
+    "payload_technical_integrity": {
+      "status": "NOT_STARTED",
+      "controls": [
+        {
+          "control_id": "TECH-001",
+          "description": "Exact source commit and immutable payload digest",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "control_id": "TECH-002",
+          "description": "Network, contract, selector, parameter, ordering, and dependency validation",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "control_id": "TECH-003",
+          "description": "Reproducible static checks and simulation disposition",
+          "status": "NOT_STARTED",
+          "evidence": []
+        }
+      ]
+    },
+    "execution_observed_state": {
+      "status": "NOT_STARTED",
+      "controls": [
+        {
+          "control_id": "EXEC-001",
+          "description": "Authorized execution reference, receipt, block identity, and finality",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "control_id": "EXEC-002",
+          "description": "Independent post-execution state reads",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "control_id": "EXEC-003",
+          "description": "Expected-versus-observed reconciliation and exception disposition",
+          "status": "NOT_STARTED",
+          "evidence": []
+        }
+      ]
+    },
+    "independent_closeout_resilience": {
+      "status": "NOT_STARTED",
+      "controls": [
+        {
+          "control_id": "CLOSE-001",
+          "description": "In-scope resource inventory and exception reconciliation",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "control_id": "CLOSE-002",
+          "description": "Recovery, withdrawal, rollback, and continuity-path review",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "control_id": "CLOSE-003",
+          "description": "Monitoring ownership, escalation path, and review cadence",
+          "status": "NOT_STARTED",
+          "evidence": []
+        },
+        {
+          "control_id": "CLOSE-004",
+          "description": "Distribution and claims logic review before activation",
+          "status": "NOT_STARTED",
+          "evidence": []
+        }
+      ]
+    }
+  }
+}
