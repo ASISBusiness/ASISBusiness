@@ -7,10 +7,10 @@ Pipelines. It does not deploy infrastructure, change AWS, create IAM roles,
 or configure Bitbucket variables.
 
 The source branch did not contain:
-- \`template.yaml\`
-- \`bitbucket-oidc-role.yaml\`
-- an existing \`bitbucket-pipelines.yml\`
-- \`ci/assume-role.sh\`
+- `template.yaml`
+- `bitbucket-oidc-role.yaml`
+- an existing `bitbucket-pipelines.yml`
+- `ci/assume-role.sh`
 
 The OIDC helper and pipeline configuration are therefore new. The IAM file
 is a policy patch only. A production deployment cannot proceed until the
@@ -19,53 +19,53 @@ and independently reviewed.
 
 ## Branch behavior
 
-- \`oidc-migration\`: validation and static checks only. There is no change-set
+- `oidc-migration`: validation and static checks only. There is no change-set
   preparation or Production deployment step on this branch.
-- \`main\`: validation, then change-set preparation, then one manual
-  \`Production\` deployment step that executes the exact reviewed ARN.
-- \`default\`: static checks only.
+- `main`: validation, then change-set preparation, then one manual
+  `Production` deployment step that executes the exact reviewed ARN.
+- `default`: static checks only.
 
 The Production step is manual. There is no automatic CloudFormation execution.
 
 ## Bitbucket variables
 
 Repository variables:
-- \`AWS_OIDC_ROLE_ARN\`: ValidateRole ARN for validation steps.
-- \`AWS_DEPLOY_ROLE_ARN\`: DeployRole ARN for the prepare step.
-- \`AWS_DEFAULT_REGION\`: target AWS region.
-- \`STACK_NAME\`: intended CloudFormation stack name.
+- `AWS_OIDC_ROLE_ARN`: ValidateRole ARN for validation steps.
+- `AWS_DEPLOY_ROLE_ARN`: DeployRole ARN for the prepare step.
+- `AWS_DEFAULT_REGION`: target AWS region.
+- `STACK_NAME`: intended CloudFormation stack name.
 
 Deployment variable under Deployments > Production:
-- \`AWS_OIDC_ROLE_ARN\`: DeployRole ARN.
+- `AWS_OIDC_ROLE_ARN`: DeployRole ARN.
 
-The prepare script maps \`AWS_DEPLOY_ROLE_ARN\` to \`AWS_OIDC_ROLE_ARN\`
+The prepare script maps `AWS_DEPLOY_ROLE_ARN` to `AWS_OIDC_ROLE_ARN`
 within its own process before sourcing the OIDC helper. The execution step
-receives the deployment-scoped \`AWS_OIDC_ROLE_ARN\`.
+receives the deployment-scoped `AWS_OIDC_ROLE_ARN`.
 
 ## Required prerequisites
 
-1. Add and review the real \`template.yaml\`. It is intentionally not invented.
-2. Integrate \`bitbucket-oidc-policy-patch.yaml\` into the actual DeployRole
+1. Add and review the real `template.yaml`. It is intentionally not invented.
+2. Integrate `bitbucket-oidc-policy-patch.yaml` into the actual DeployRole
    policy and verify the role's OIDC trust conditions against the Bitbucket
    workspace, repository, and deployment environment.
 3. Configure the variables above in Bitbucket. No variables were changed here.
 4. Confirm the Bitbucket OIDC token audience and subject claims match the AWS
    trust policy.
-5. Ensure the AWS CLI image provides \`python3\`; the scripts use Python for
+5. Ensure the AWS CLI image provides `python3`; the scripts use Python for
    strict JSON parsing and canonical review hashing.
 6. Review the exact IAM permissions required by the application template,
-   including any \`iam:PassRole\` requirement if a CloudFormation service role
+   including any `iam:PassRole` requirement if a CloudFormation service role
    is supplied.
 
 ## Gate controls
 
 Preparation:
-- Requires Bitbucket's exact \`BITBUCKET_COMMIT\`; no local HEAD fallback.
+- Requires Bitbucket's exact `BITBUCKET_COMMIT`; no local HEAD fallback.
 - Determines CREATE versus UPDATE only from an explicit missing-stack error.
   Other AWS errors fail closed.
 - Allows only known stable stack states for UPDATE.
 - Creates a deterministic change-set name and never executes it.
-- Publishes \`changeset/meta.json\` and \`changeset/review.txt\`.
+- Publishes `changeset/meta.json` and `changeset/review.txt`.
 - Binds metadata to stack, account, region, commit, change-set ARN, and a
   SHA-256 digest of a stable change-set review projection.
 

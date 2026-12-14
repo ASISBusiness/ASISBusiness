@@ -2,14 +2,14 @@
 # Execute only the exact reviewed change set after binding and availability checks.
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "\${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 cd "$REPO_ROOT"
 source "$SCRIPT_DIR/assume-role.sh"
 
-: "\${STACK_NAME:?STACK_NAME is not set}"
-: "\${AWS_DEFAULT_REGION:?AWS_DEFAULT_REGION is not set}"
-: "\${BITBUCKET_COMMIT:?BITBUCKET_COMMIT is required; local fallback is intentionally disabled}"
+: "${STACK_NAME:?STACK_NAME is not set}"
+: "${AWS_DEFAULT_REGION:?AWS_DEFAULT_REGION is not set}"
+: "${BITBUCKET_COMMIT:?BITBUCKET_COMMIT is required; local fallback is intentionally disabled}"
 
 META_FILE="changeset/meta.json"
 [[ -f "$META_FILE" ]] || { echo "ERROR: Missing $META_FILE artifact." >&2; exit 1; }

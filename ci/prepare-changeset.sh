@@ -2,23 +2,23 @@
 # Prepare and review a CloudFormation change set. This script NEVER executes it.
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "\${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 cd "$REPO_ROOT"
 
 # Preparation requires the deployment role, but is not a Bitbucket deployment
 # environment step. The repository variable is deliberately named separately.
-if [[ -n "\${AWS_DEPLOY_ROLE_ARN:-}" ]]; then
+if [[ -n "${AWS_DEPLOY_ROLE_ARN:-}" ]]; then
   export AWS_OIDC_ROLE_ARN="$AWS_DEPLOY_ROLE_ARN"
 fi
 source "$SCRIPT_DIR/assume-role.sh"
 
-: "\${STACK_NAME:?STACK_NAME is not set}"
-: "\${AWS_DEFAULT_REGION:?AWS_DEFAULT_REGION is not set}"
-: "\${BITBUCKET_COMMIT:?BITBUCKET_COMMIT is required; local fallback is intentionally disabled}"
-: "\${BITBUCKET_BUILD_NUMBER:?BITBUCKET_BUILD_NUMBER is required}"
+: "${STACK_NAME:?STACK_NAME is not set}"
+: "${AWS_DEFAULT_REGION:?AWS_DEFAULT_REGION is not set}"
+: "${BITBUCKET_COMMIT:?BITBUCKET_COMMIT is required; local fallback is intentionally disabled}"
+: "${BITBUCKET_BUILD_NUMBER:?BITBUCKET_BUILD_NUMBER is required}"
 
-TEMPLATE_FILE="\${TEMPLATE:-template.yaml}"
+TEMPLATE_FILE="${TEMPLATE:-template.yaml}"
 ARTIFACT_DIR="changeset"
 META_FILE="$ARTIFACT_DIR/meta.json"
 REVIEW_FILE="$ARTIFACT_DIR/review.txt"
@@ -39,8 +39,8 @@ fi
 
 ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text)"
 COMMIT_SHA="$BITBUCKET_COMMIT"
-CS_NAME="bb-\${BITBUCKET_BUILD_NUMBER}-\${STACK_NAME:0:80}"
-CAPABILITIES="\${CAPABILITIES:-CAPABILITY_NAMED_IAM}"
+CS_NAME="bb-${BITBUCKET_BUILD_NUMBER}-${STACK_NAME:0:80}"
+CAPABILITIES="${CAPABILITIES:-CAPABILITY_NAMED_IAM}"
 
 # Resolve CREATE versus UPDATE. Only the explicit missing-stack response
 # permits CREATE; authorization, networking, throttling and other errors abort.
