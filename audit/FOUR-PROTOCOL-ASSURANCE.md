@@ -92,7 +92,7 @@ python3 audit/validate_evidence.py audit/evidence-manifest.example.json
 python3 -m unittest audit.test_validate_evidence
 ```
 
-The example manifest intentionally remains incomplete. A non-zero validator result for that example is expected until real evidence is supplied. No cloud, blockchain, or deployment API is called by these commands.
+The example manifest intentionally remains incomplete. The validator should accept its structure while leaving every control open; structural validity is not audit acceptance. No cloud, blockchain, or deployment API is called by these commands.
 
 ## Operational safety
 
