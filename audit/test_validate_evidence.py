@@ -1,6 +1,6 @@
 import unittest
 
-from validate_evidence import ManifestError, validate_manifest
+from audit.validate_evidence import ManifestError, validate_manifest
 
 
 def sample_manifest():
