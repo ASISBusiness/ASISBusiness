@@ -10,11 +10,11 @@ It does **not** execute deployments, access cloud accounts, sign transactions, b
 
 Use these statuses exactly:
 
-- \`NOT_STARTED\`: no work or evidence recorded.
-- \`IN_PROGRESS\`: work is underway; acceptance criteria remain open.
-- \`EVIDENCE_INCOMPLETE\`: some evidence exists, but it is insufficient.
-- \`BLOCKED\`: an external dependency or unresolved critical finding prevents completion.
-- \`VERIFIED\`: the required controls are recorded as reviewed for their stated scope. The validator checks the manifest declaration and consistency only; it does not authenticate evidence or prove reviewer independence.
+- `NOT_STARTED`: no work or evidence recorded.
+- `IN_PROGRESS`: work is underway; acceptance criteria remain open.
+- `EVIDENCE_INCOMPLETE`: some evidence exists, but it is insufficient.
+- `BLOCKED`: an external dependency or unresolved critical finding prevents completion.
+- `VERIFIED`: the required controls are recorded as reviewed for their stated scope. The validator checks the manifest declaration and consistency only; it does not authenticate evidence or prove reviewer independence.
 
 Never convert a missing value, unavailable source, skipped test, unsupported network, or unverified assertion into a successful result.
 
@@ -67,13 +67,13 @@ Acceptance requires no unresolved critical findings, documented owners for resid
 
 Every evidence item must include:
 
-- A unique \`evidence_id\`.
+- A unique `evidence_id`.
 - A human-readable description and explicit scope.
-- A stable \`source_ref\` identifying the source artifact or system record.
-- An \`artifact_type\`: \`file\`, \`system_record\`, or \`controlled_reference\`.
+- A stable `source_ref` identifying the source artifact or system record.
+- An `artifact_type`: `file`, `system_record`, or `controlled_reference`.
 - An observation timestamp in UTC.
 - A SHA-256 digest for file-based evidence. For non-file evidence, a digest is optional.
-- Reviewer identity and review timestamp for evidence attached to a control marked \`VERIFIED\`.
+- Reviewer identity and review timestamp for evidence attached to a control marked `VERIFIED`.
 
 Timestamps must be real UTC calendar timestamps, not future-dated, and the review timestamp must not precede observation. Reviewer identity is a declaration: the validator cannot establish that the reviewer is independent, that a source reference exists, or that a digest matches the referenced artifact.
 
@@ -82,8 +82,8 @@ Do not place credentials, private keys, access tokens, personal data, or secret 
 ## Status consistency
 
 - A protocol status must equal the aggregate of its control statuses.
-- The overall status must equal the aggregate protocol status, except that an open critical finding makes the overall status \`BLOCKED\`.
-- \`VERIFIED\` is permitted only when all required controls and protocols are \`VERIFIED\` and no critical finding remains open.
+- The overall status must equal the aggregate protocol status, except that an open critical finding makes the overall status `BLOCKED`.
+- `VERIFIED` is permitted only when all required controls and protocols are `VERIFIED` and no critical finding remains open.
 - Missing required controls, duplicate identifiers, unknown fields, malformed timestamps, and inconsistent statuses are rejected.
 
 ## Gate modes and interpretation
@@ -91,31 +91,31 @@ Do not place credentials, private keys, access tokens, personal data, or secret 
 The validator provides two distinct modes:
 
 1. **Structural mode** (default): validates schema, mandatory controls, evidence metadata, and status consistency. An intentionally incomplete but structurally correct register can exit zero. This is not acceptance.
-2. **Strict acceptance mode** (\`--require-verified\`): exits non-zero unless the manifest declares every required control verified, the overall status is verified, and no critical finding is open. Use this mode for any future CI acceptance gate.
+2. **Strict acceptance mode** (`--require-verified`): exits non-zero unless the manifest declares every required control verified, the overall status is verified, and no critical finding is open. Use this mode for any future CI acceptance gate.
 
 The strict result means only that the manifest's declared acceptance conditions are complete. It does **not** authenticate external evidence, confirm reviewer independence, or prove the truth or sufficiency of any assertion. Never describe a successful validator run as independent evidence verification.
 
-For machine-readable output, add \`--json\`. The output explicitly sets \`evidence_authenticated\` to \`false\`.
+For machine-readable output, add `--json`. The output explicitly sets `evidence_authenticated` to `false`.
 
 ## Local validation
 
 Structural review:
 
-\`\`\`sh
+```sh
 python3 audit/validate_evidence.py audit/evidence-manifest.example.json
-\`\`\`
+```
 
 Strict acceptance check:
 
-\`\`\`sh
+```sh
 python3 audit/validate_evidence.py --require-verified audit/evidence-manifest.example.json
-\`\`\`
+```
 
 Unit tests:
 
-\`\`\`sh
+```sh
 python3 -m unittest audit.test_validate_evidence -v
-\`\`\`
+```
 
 The example manifest intentionally remains incomplete. Structural mode should accept its structure; strict mode must reject it. No cloud, blockchain, or deployment API is called by these commands.
 
