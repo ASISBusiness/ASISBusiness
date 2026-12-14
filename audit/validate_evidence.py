@@ -51,7 +51,7 @@ def validate_manifest(data: object) -> list[str]:
     for field in ("project", "scope", "review_period"):
         require(isinstance(data.get(field), str) and data[field].strip(),
                 f"{field} must be a non-empty string")
-    require(data.get("overall_status") in STATUSES,
+    require(isinstance(data.get("overall_status"), str) and data["overall_status"] in STATUSES,
             "overall_status is missing or invalid")
     require(isinstance(data.get("critical_findings_open"), bool),
             "critical_findings_open must be a JSON boolean")
@@ -66,7 +66,7 @@ def validate_manifest(data: object) -> list[str]:
         require(isinstance(protocol, dict),
                 f"missing protocol: {protocol_name}")
         assert isinstance(protocol, dict)
-        require(protocol.get("status") in STATUSES,
+        require(isinstance(protocol.get("status"), str) and protocol["status"] in STATUSES,
                 f"{protocol_name}: invalid status")
         controls = protocol.get("controls")
         require(isinstance(controls, list) and controls,
@@ -80,7 +80,7 @@ def validate_manifest(data: object) -> list[str]:
                 require(isinstance(control.get(field), str) and control[field].strip(),
                         f"{prefix}: {field} must be non-empty")
             status = control.get("status")
-            require(status in STATUSES, f"{prefix}: invalid status")
+            require(isinstance(status, str) and status in STATUSES, f"{prefix}: invalid status")
             evidence = control.get("evidence")
             require(isinstance(evidence, list), f"{prefix}: evidence must be an array")
 
