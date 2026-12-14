@@ -1,0 +1,54 @@
+{
+  "manifest_version": 1,
+  "project": "ASISBUSINESS",
+  "scope": "Example only; replace with a precisely bounded review scope",
+  "review_period": "YYYY-MM-DD/YYYY-MM-DD",
+  "overall_status": "EVIDENCE_INCOMPLETE",
+  "critical_findings_open": true,
+  "protocols": {
+    "governance_authorization": {
+      "status": "NOT_STARTED",
+      "controls": [
+        {
+          "control_id": "GOV-001",
+          "description": "Privileged role inventory and disposition",
+          "status": "NOT_STARTED",
+          "evidence": []
+        }
+      ]
+    },
+    "payload_technical_integrity": {
+      "status": "NOT_STARTED",
+      "controls": [
+        {
+          "control_id": "TECH-001",
+          "description": "Exact source and payload integrity validation",
+          "status": "NOT_STARTED",
+          "evidence": []
+        }
+      ]
+    },
+    "execution_observed_state": {
+      "status": "NOT_STARTED",
+      "controls": [
+        {
+          "control_id": "EXEC-001",
+          "description": "Independent execution receipt and post-state evidence",
+          "status": "NOT_STARTED",
+          "evidence": []
+        }
+      ]
+    },
+    "independent_closeout_resilience": {
+      "status": "NOT_STARTED",
+      "controls": [
+        {
+          "control_id": "CLOSE-001",
+          "description": "Resource reconciliation, recovery, monitoring, and residual risk close-out",
+          "status": "NOT_STARTED",
+          "evidence": []
+        }
+      ]
+    }
+  }
+}
