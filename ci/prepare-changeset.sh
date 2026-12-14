@@ -179,9 +179,11 @@ raw=json.dumps(projection, sort_keys=True, separators=(",",":"), ensure_ascii=Fa
 print(hashlib.sha256(raw).hexdigest())
 ' <<< "$CS_JSON")"
 
-python3 - "$CS_JSON" "$REVIEW_FILE" "$COMMIT_SHA" "$REVIEW_SHA" <<'PY'
+printf '%s' "$CS_JSON" > "$ARTIFACT_DIR/change-set.json"
+python3 - "$ARTIFACT_DIR/change-set.json" "$REVIEW_FILE" "$COMMIT_SHA" "$REVIEW_SHA" <<'PY'
 import json, sys
-data=json.loads(sys.argv[1])
+with open(sys.argv[1], encoding="utf-8") as source:
+    data=json.load(source)
 path, commit, digest=sys.argv[2:]
 lines=[
   "ASISBUSINESS CLOUDFORMATION CHANGE-SET REVIEW",

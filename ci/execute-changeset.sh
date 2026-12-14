@@ -66,14 +66,16 @@ if [[ "$PARSED" == "NO_CHANGES" ]]; then
 fi
 CS_ARN="$PARSED"
 
-CS_JSON="$(aws cloudformation describe-change-set --region "$AWS_DEFAULT_REGION" \
-  --stack-name "$STACK_NAME" --change-set-name "$CS_ARN" --output json)"
+CS_CHECK_FILE="changeset/current-change-set.json"
+aws cloudformation describe-change-set --region "$AWS_DEFAULT_REGION" \
+  --stack-name "$STACK_NAME" --change-set-name "$CS_ARN" --output json > "$CS_CHECK_FILE"
 
 # Validate exact stack ARN ownership and compare the stable review projection.
-python3 - "$CS_JSON" "$STACK_NAME" "$AWS_DEFAULT_REGION" "$ACCOUNT_ID" "$CS_ARN" "$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["review_sha256"])' "$META_FILE")" <<'PY'
+python3 - "$CS_CHECK_FILE" "$STACK_NAME" "$AWS_DEFAULT_REGION" "$ACCOUNT_ID" "$CS_ARN" "$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["review_sha256"])' "$META_FILE")" <<'PY'
 import hashlib, json, re, sys
-raw, expected_stack, region, account, arn, expected_digest=sys.argv[1:]
-d=json.loads(raw)
+raw_path, expected_stack, region, account, arn, expected_digest=sys.argv[1:]
+with open(raw_path, encoding="utf-8") as source:
+    d=json.load(source)
 if d.get("Status") != "CREATE_COMPLETE":
     sys.exit(f"Change set Status is {d.get('Status')!r}, expected CREATE_COMPLETE")
 if d.get("ExecutionStatus") != "AVAILABLE":
@@ -98,6 +100,7 @@ if actual != expected_digest:
 print(f"Verified StackId: {stack_id}")
 print(f"Verified review SHA-256: {actual}")
 PY
+rm -f "$CS_CHECK_FILE"
 
 # Best-effort concurrent change-set guard. This narrows, but cannot eliminate,
 # the race between this check and ExecuteChangeSet without an external lock.
