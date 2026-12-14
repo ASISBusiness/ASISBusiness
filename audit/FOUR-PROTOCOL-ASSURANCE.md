@@ -2,7 +2,7 @@
 
 ## Purpose and boundary
 
-This framework provides a fail-closed evidence register for governance, technical integrity, execution state, and independent close-out. It is an evidence-control layer for ASISBUSINESS engineering and deployment reviews.
+This framework defines a required evidence register for governance, technical integrity, execution state, and independent close-out. It is an ASISBUSINESS evidence-control layer for engineering and deployment reviews.
 
 It does **not** execute deployments, access cloud accounts, sign transactions, broadcast blockchain transactions, inspect live chain state, or certify third-party protocols. A repository record is not proof of an external event. Balancer-specific findings must be closed against Balancer-controlled source material and independently retrieved network evidence, not by this repository.
 
@@ -10,89 +10,114 @@ It does **not** execute deployments, access cloud accounts, sign transactions, b
 
 Use these statuses exactly:
 
-- `NOT_STARTED`: no work or evidence recorded.
-- `IN_PROGRESS`: work is underway; acceptance criteria remain open.
-- `EVIDENCE_INCOMPLETE`: some evidence exists, but it is insufficient.
-- `BLOCKED`: an external dependency or control prevents completion.
-- `VERIFIED`: an identified reviewer has reviewed the referenced evidence for the stated scope. This label records a review decision; the validator only checks manifest completeness and does not independently verify the evidence.
+- \`NOT_STARTED\`: no work or evidence recorded.
+- \`IN_PROGRESS\`: work is underway; acceptance criteria remain open.
+- \`EVIDENCE_INCOMPLETE\`: some evidence exists, but it is insufficient.
+- \`BLOCKED\`: an external dependency or unresolved critical finding prevents completion.
+- \`VERIFIED\`: the required controls are recorded as reviewed for their stated scope. The validator checks the manifest declaration and consistency only; it does not authenticate evidence or prove reviewer independence.
 
 Never convert a missing value, unavailable source, skipped test, unsupported network, or unverified assertion into a successful result.
 
-## Protocol 1: Governance and authorization
+## Mandatory control register
 
-Required controls:
+Every manifest must contain every control below, exactly once, with the registered identifier and description. Additional controls require a reviewed manifest-version change rather than silently changing the scope.
 
-- Record the system, environment, owner, approver, and review period.
-- Inventory privileged roles and permissions.
-- Identify temporary grants, intended revocations, retained administrative roles, and documented exceptions.
-- Attach source references for authorization policy and observed role state.
-- Record independent reviewer and review timestamp.
+### Protocol 1: Governance and authorization
+
+| Control ID | Required control |
+|---|---|
+| GOV-001 | Privileged role and permission inventory |
+| GOV-002 | Temporary grant, revocation, and retained-role disposition |
+| GOV-003 | Authorization exceptions, owner, and independent review |
 
 Acceptance requires a complete role inventory and explicit disposition for every privileged permission. Unknown or unobserved roles remain open.
 
-## Protocol 2: Payload and technical integrity
+### Protocol 2: Payload and technical integrity
 
-Required controls:
+| Control ID | Required control |
+|---|---|
+| TECH-001 | Exact source commit and immutable payload digest |
+| TECH-002 | Network, contract, selector, parameter, ordering, and dependency validation |
+| TECH-003 | Reproducible static checks and simulation disposition |
 
-- Identify the exact source commit and immutable payload digest.
-- Validate target environment, network/chain identifiers, contract addresses, function selectors, parameter values, ordering, and dependencies.
-- Record static checks and simulation results separately.
-- Treat unsupported simulations as `BLOCKED` or `EVIDENCE_INCOMPLETE`, never as success.
-- Record the tool, version, input digest, output reference, and reviewer.
+Acceptance requires reproducible validation of the exact reviewed payload. A successful simulation is not proof of execution or final state. Unsupported simulations must remain blocked or incomplete.
 
-Acceptance requires reproducible validation of the exact reviewed payload. A successful simulation is not proof of execution or final state.
+### Protocol 3: Execution and observed state
 
-## Protocol 3: Execution and observed state
-
-Required controls:
-
-- Record the authorized execution reference and transaction identifier, where applicable.
-- Record receipt/status, network, block number, block hash, timestamp, and finality evidence.
-- Read back relevant post-execution state independently.
-- Record expected versus observed values and any deviations.
-- Keep planned, submitted, observed, and independently verified states distinct.
+| Control ID | Required control |
+|---|---|
+| EXEC-001 | Authorized execution reference, receipt, block identity, and finality |
+| EXEC-002 | Independent post-execution state reads |
+| EXEC-003 | Expected-versus-observed reconciliation and exception disposition |
 
 Acceptance requires independent evidence for each required execution and post-state assertion. A merged pull request, generated transaction file, successful simulation, or unconfirmed transaction is not execution proof.
 
-## Protocol 4: Independent close-out and resilience
+### Protocol 4: Independent close-out and resilience
 
-Required controls:
-
-- Reconcile all in-scope resources and exceptions.
-- Verify recovery, rollback, withdrawal, and operational-continuity paths where applicable.
-- Assign monitoring ownership, escalation paths, and review cadence.
-- Record future milestones separately from currently due controls.
-- Require independent review of any distribution, claims, or irreversible settlement logic before activation.
+| Control ID | Required control |
+|---|---|
+| CLOSE-001 | In-scope resource inventory and exception reconciliation |
+| CLOSE-002 | Recovery, withdrawal, rollback, and continuity-path review |
+| CLOSE-003 | Monitoring ownership, escalation path, and review cadence |
+| CLOSE-004 | Distribution and claims logic review before activation |
 
 Acceptance requires no unresolved critical findings, documented owners for residual risks, and an approved close-out record.
 
-## Evidence record minimum
+## Evidence record schema
 
 Every evidence item must include:
 
-- A stable control identifier.
-- A human-readable description and scope.
-- A reference to the source artifact or system record.
-- A SHA-256 digest of the exact artifact, when the artifact is file-based.
+- A unique \`evidence_id\`.
+- A human-readable description and explicit scope.
+- A stable \`source_ref\` identifying the source artifact or system record.
+- An \`artifact_type\`: \`file\`, \`system_record\`, or \`controlled_reference\`.
 - An observation timestamp in UTC.
-- The reviewer identity and review timestamp for any item marked verified.
+- A SHA-256 digest for file-based evidence. For non-file evidence, a digest is optional.
+- Reviewer identity and review timestamp for evidence attached to a control marked \`VERIFIED\`.
+
+Timestamps must be real UTC calendar timestamps, not future-dated, and the review timestamp must not precede observation. Reviewer identity is a declaration: the validator cannot establish that the reviewer is independent, that a source reference exists, or that a digest matches the referenced artifact.
 
 Do not place credentials, private keys, access tokens, personal data, or secret environment values in this repository. Store restricted evidence in an approved evidence system and reference its controlled identifier.
 
-## Gate decision
+## Status consistency
 
-The overall gate is `OPEN` unless every required control is recorded as `VERIFIED`, the evidence references are complete, and no critical finding remains unresolved. The local validator checks structural completeness only. It cannot attest to the truth, authenticity, availability, or sufficiency of external evidence.
+- A protocol status must equal the aggregate of its control statuses.
+- The overall status must equal the aggregate protocol status, except that an open critical finding makes the overall status \`BLOCKED\`.
+- \`VERIFIED\` is permitted only when all required controls and protocols are \`VERIFIED\` and no critical finding remains open.
+- Missing required controls, duplicate identifiers, unknown fields, malformed timestamps, and inconsistent statuses are rejected.
+
+## Gate modes and interpretation
+
+The validator provides two distinct modes:
+
+1. **Structural mode** (default): validates schema, mandatory controls, evidence metadata, and status consistency. An intentionally incomplete but structurally correct register can exit zero. This is not acceptance.
+2. **Strict acceptance mode** (\`--require-verified\`): exits non-zero unless the manifest declares every required control verified, the overall status is verified, and no critical finding is open. Use this mode for any future CI acceptance gate.
+
+The strict result means only that the manifest's declared acceptance conditions are complete. It does **not** authenticate external evidence, confirm reviewer independence, or prove the truth or sufficiency of any assertion. Never describe a successful validator run as independent evidence verification.
+
+For machine-readable output, add \`--json\`. The output explicitly sets \`evidence_authenticated\` to \`false\`.
 
 ## Local validation
 
-Run:
+Structural review:
 
-```sh
+\`\`\`sh
 python3 audit/validate_evidence.py audit/evidence-manifest.example.json
-python3 -m unittest audit.test_validate_evidence
-```
+\`\`\`
 
-The example manifest intentionally remains incomplete. The validator should accept its structure while leaving every control open; structural validity is not audit acceptance. No cloud, blockchain, or deployment API is called by these commands.
+Strict acceptance check:
+
+\`\`\`sh
+python3 audit/validate_evidence.py --require-verified audit/evidence-manifest.example.json
+\`\`\`
+
+Unit tests:
+
+\`\`\`sh
+python3 -m unittest audit.test_validate_evidence -v
+\`\`\`
+
+The example manifest intentionally remains incomplete. Structural mode should accept its structure; strict mode must reject it. No cloud, blockchain, or deployment API is called by these commands.
 
 ## Operational safety
 
