@@ -53,10 +53,10 @@ The JWT file is mounted read-only as a Compose secret. It must be generated loca
 
 From this directory:
 
-1. Run `./scripts/prepare-local.sh`. It creates `.env` if absent, sets `PUID` and `PGID` to the current host user's numeric IDs, creates private data directories, and generates a random local Engine API JWT secret. It refuses to overwrite an existing secret.
+1. Run `bash scripts/prepare-local.sh`. It creates `.env` if absent, sets `PUID` and `PGID` to the current host user's numeric IDs, creates private data directories, and generates a random local Engine API JWT secret. It refuses to overwrite an existing secret.
 2. Replace both image placeholders in `.env` with verified immutable image digests.
 3. If `.env` already existed, set `PUID=$(id -u)` and `PGID=$(id -g)` on a Linux host so the containers can read the secret and write their bind-mounted data directories. Review the P2P bind address and platform.
-4. Run `./scripts/validate-staging.sh`.
+4. Run `bash scripts/validate-staging.sh`.
 
 The preflight requires Docker Compose v2 and Python 3. It verifies image reference syntax, secret location/ownership/permissions/format, required local data directories, and Compose configuration. It does not pull, start, sync, deploy, or change infrastructure.
 
