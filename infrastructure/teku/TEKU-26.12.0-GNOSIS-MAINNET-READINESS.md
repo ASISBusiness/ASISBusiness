@@ -66,7 +66,7 @@ Docker Compose has been selected for the non-production package under `infrastru
 The following items remain open before any staging start:
 
 - Execution client: Erigon v3.8.3 is the candidate release; its immutable container digest and exact runtime compatibility remain unverified.
-- Consensus client: Teku 26.12.0 is intended; its release publication timestamp discrepancy and immutable image digest remain unresolved.
+- Consensus client: Teku 26.12.0 is intended; its release publication timestamp has been normalized to Eastern Time and confirmed against the GitHub Releases API; its immutable Docker image digest remains unresolved.
 - Network identity: a pinned Gnosis configuration revision and source blob identities are recorded in the companion package README; built-in client configuration equivalence and checkpoint-sync trust remain unverified.
 - Storage: local persistent bind mounts and pruning modes are specified; host capacity, filesystem, backup/restore and recovery remain unverified.
 - Network: P2P ports and loopback-only RPC/REST bindings are specified; host firewall, public-IP/NAT and advertised-address ownership remain unverified.
@@ -85,7 +85,7 @@ A beacon-client upgrade is not permission to activate validators, make deposits,
 
 | Gate | Evidence required | Current status |
 |---|---|---|
-| T1 — Release provenance | Recheck Teku publication metadata; verify Erigon/Teku immutable image digests and release provenance | PARTIAL — Erigon v3.8.3 release metadata recorded; Teku timestamp discrepancy open; image digests absent |
+| T1 — Release provenance | Recheck Teku publication metadata; verify Erigon/Teku immutable image digests and release provenance | PARTIAL — Erigon v3.8.3 and Teku 26.12.0 release metadata recorded; Teku publication timestamp normalized to Eastern Time; both Docker image digests absent |
 | T2 — Network configuration | Pinned Gnosis config commit, matching genesis/bootnodes, client configuration equivalence | PARTIAL — config source revision/blob identities recorded; client equivalence not tested |
 | T3 — Execution layer | Erigon external-CL mode, Engine API compatibility, protected JWT delivery | PARTIAL — Compose definition prepared; runtime/Engine API test not performed |
 | T4 — Storage and recovery | Explicit Erigon/Teku storage modes, persistent directories, backup/restore rehearsal | PARTIAL — local bind mounts and modes specified; capacity and recovery test open |
@@ -112,7 +112,7 @@ No gate is considered passed merely because a configuration file was written. Pr
 **AWS/Bitbucket changes: NONE.**  
 **Live node changes: NONE.**
 
-The non-production Docker Compose package and a test-only GitHub Actions workflow have been prepared under `infrastructure/gnosis-node/` and `.github/workflows/gnosis-node-contract.yml`. The static contract suite passed 7/7 assertions in a temporary local mirror of the fetched sources; shell syntax, Python syntax, and Compose YAML structural checks also passed. Docker Compose CLI validation and a GitHub Actions run have not yet been observed. Next steps are to reconcile the Teku release timestamp, independently resolve both image digests, and verify CLI/Engine API compatibility. A separate approval is required before any isolated staging node is started.
+The non-production Docker Compose package and a test-only GitHub Actions workflow have been prepared under `infrastructure/gnosis-node/` and `.github/workflows/gnosis-node-contract.yml`. The static contract suite passed 7/7 assertions in a temporary local mirror of the fetched sources; shell syntax, Python syntax, and Compose YAML structural checks also passed. Docker Compose CLI validation and a GitHub Actions run have not yet been observed. The Teku publication timestamp was reconciled by timezone normalization against the GitHub Releases API. Remaining steps are to independently resolve both Docker image digests and verify CLI/Engine API compatibility. A separate approval is required before any isolated staging node is started.
 
 
 ## 10. Architecture decision addendum — Erigon + Teku
@@ -167,7 +167,7 @@ Consequences for this implementation:
 
 | Gate | Updated evidence requirement | Status |
 |---|---|---|
-| T1 — Release provenance | Teku publication metadata and Erigon/Teku immutable image digests independently verified | PARTIAL — Erigon release metadata recorded; Teku timestamp discrepancy open; image digests absent |
+| T1 — Release provenance | Teku publication metadata and Erigon/Teku immutable image digests independently verified | PARTIAL — Erigon and Teku release metadata recorded; Teku publication timestamp normalized to Eastern Time; both image digests absent |
 | T2 — Network configuration | Immutable Gnosis config revision, matching genesis/bootnodes, client configuration equivalence | PARTIAL — source revision/blob identities recorded; equivalence not tested |
 | T3 — Execution layer | Erigon v3.8.3 candidate, `--externalcl`, JWT-protected Engine API and Teku/Erigon compatibility | PARTIAL — Compose definition prepared; runtime test open |
 | T4 — Storage and recovery | Explicit pruning modes, persistent storage, backup and restore rehearsal | PARTIAL — bind mounts/modes specified; capacity and recovery test open |
@@ -195,7 +195,7 @@ Files prepared:
 - `.github/workflows/gnosis-node-contract.yml` — test-only workflow; runs static tests, shell/Python syntax checks, and the fail-closed Compose preflight with dummy digests; no deployment permissions or container start.
 - Root `.gitignore` — ignores local `.env` and `.local/` secrets/data.
 
-**Fail-closed artifact policy:** the Compose file requires full `repository@sha256:<64-hex>` image references. The example file contains placeholders, and the preflight rejects placeholders and mutable tags. The Erigon release tarball checksum does not substitute for an image digest. The Teku GitHub release API response observed during preparation reports `published_at=2026-12-16T00:10:33Z`, which is later than the system date 2026-12-15; this discrepancy must be reconciled before its image can be approved.
+**Fail-closed artifact policy:** the Compose file requires full `repository@sha256:<64-hex>` image references. The example file contains placeholders, and the preflight rejects placeholders and mutable tags. The Erigon release tarball checksum does not substitute for an image digest. The Teku GitHub Releases API reports `created_at=2026-12-15T23:12:12Z` and `published_at=2026-12-16T00:10:33Z` (UTC). Both timestamps fall on December 15, 2026 in `America/New_York` (18:12:12 EST and 19:10:33 EST, respectively). The apparent one-day discrepancy was a UTC-versus-Eastern calendar-date difference, not evidence of a future-dated release. The release metadata and asset SHA-256 were re-fetched from the official GitHub Releases API. The Docker Hub image digest remains unverified and must be independently recorded before image approval.
 
 **Network boundary:** Engine API port 8551 is not published to the host. Erigon JSON-RPC 8545 and Teku REST 5051 are loopback-only. Metrics are not host-published. P2P ports are mapped to the configured bind IP and require a separately reviewed host firewall/NAT policy.
 
@@ -213,3 +213,10 @@ Files prepared:
 - Engine API handshake, Beacon API behavior, restart, backup/restore, and recovery tests: NOT PERFORMED.
 
 **Decision:** package preparation is recorded; staging start remains NOT AUTHORIZED; production deployment remains WITHHELD; validator activation/signing/deposits remain NOT AUTHORIZED.
+
+
+## 12. Release timestamp reconciliation addendum — 2026-12-15
+
+The official GitHub Releases API record for Teku tag `26.12.0` was re-fetched during this review. It reports `created_at=2026-12-15T23:12:12Z` and `published_at=2026-12-16T00:10:33Z`. On December 15, New York observes Eastern Standard Time (UTC−05:00), so these normalize to `2026-12-15 18:12:12 EST` and `2026-12-15 19:10:33 EST`. The earlier date-only comparison incorrectly treated the UTC calendar date as the local calendar date. **Timestamp discrepancy: RECONCILED by timezone normalization.** The GitHub API release asset record also confirms the `teku-26.12.0.tar.gz` SHA-256 `770fcb8f86d3d6a07f86b72ff4ce2f5796b0f7e5f13a0b446e203253027a9ece`. This is an archive digest, not a Docker image digest. The Teku Docker image digest and Erigon v3.8.3 Docker image digest remain **OPEN / NOT VERIFIED**; no image pull was performed. Release provenance is therefore PARTIAL, not passed.
+
+Evidence source: official GitHub Releases API record for `Consensys-Incorporated/teku`, tag `26.12.0`, fetched 2026-12-15. No container registry digest was inferred from a release asset checksum.
