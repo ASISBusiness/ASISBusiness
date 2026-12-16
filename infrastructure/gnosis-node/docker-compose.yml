@@ -21,7 +21,7 @@ services:
       - --authrpc.jwtsecret=/run/secrets/jwt_secret
       - --port=30303
     volumes:
-      - erigon_data:/home/erigon/data
+      - ./.local/data/erigon:/home/erigon/data
     secrets:
       - jwt_secret
     ports:
@@ -68,7 +68,7 @@ services:
       - --log-destination=CONSOLE
       - --logging=info
     volumes:
-      - teku_data:/data
+      - ./.local/data/teku:/data
     secrets:
       - jwt_secret
     ports:
@@ -86,10 +86,6 @@ services:
 secrets:
   jwt_secret:
     file: "${JWT_SECRET_FILE:?Set JWT_SECRET_FILE to a locally generated JWT secret file}"
-
-volumes:
-  erigon_data:
-  teku_data:
 
 networks:
   gnosis_private:
