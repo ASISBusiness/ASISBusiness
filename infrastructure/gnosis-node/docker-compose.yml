@@ -1,0 +1,96 @@
+services:
+  erigon:
+    image: "${ERIGON_IMAGE:?Set ERIGON_IMAGE to a verified digest-pinned image reference}"
+    platform: "${TARGET_PLATFORM:-linux/amd64}"
+    user: "${PUID:-1000}:${PGID:-1000}"
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 2m
+    command:
+      - --chain=gnosis
+      - --externalcl
+      - --datadir=/home/erigon/data
+      - --prune.mode=minimal
+      - --http
+      - --http.addr=0.0.0.0
+      - --http.port=8545
+      - --http.api=eth,net,web3
+      - --authrpc.addr=0.0.0.0
+      - --authrpc.port=8551
+      - --authrpc.vhosts=erigon
+      - --authrpc.jwtsecret=/run/secrets/jwt_secret
+      - --port=30303
+    volumes:
+      - erigon_data:/home/erigon/data
+    secrets:
+      - jwt_secret
+    ports:
+      - "${P2P_BIND_IP:-0.0.0.0}:30303:30303/tcp"
+      - "${P2P_BIND_IP:-0.0.0.0}:30303:30303/udp"
+      - "127.0.0.1:8545:8545/tcp"
+    networks:
+      - gnosis_private
+    logging:
+      driver: local
+      options:
+        max-size: "20m"
+        max-file: "5"
+
+  teku:
+    image: "${TEKU_IMAGE:?Set TEKU_IMAGE to a verified digest-pinned image reference}"
+    platform: "${TARGET_PLATFORM:-linux/amd64}"
+    user: "${PUID:-1000}:${PGID:-1000}"
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 2m
+    depends_on:
+      erigon:
+        condition: service_started
+    command:
+      - --network=gnosis
+      - --data-path=/data
+      - --data-storage-mode=PRUNE
+      - --data-storage-non-canonical-blocks-enabled=false
+      - --ee-endpoint=http://erigon:8551
+      - --ee-jwt-secret-file=/run/secrets/jwt_secret
+      - --checkpoint-sync-url=https://checkpoint.gnosischain.com
+      - --p2p-enabled=true
+      - --p2p-port=9000
+      - --rest-api-enabled=true
+      - --rest-api-interface=0.0.0.0
+      - --rest-api-port=5051
+      - --rest-api-host-allowlist=localhost,127.0.0.1
+      - --rest-api-docs-enabled=false
+      - --metrics-enabled=true
+      - --metrics-interface=0.0.0.0
+      - --metrics-port=8008
+      - --metrics-host-allowlist=*
+      - --log-destination=CONSOLE
+      - --logging=info
+    volumes:
+      - teku_data:/data
+    secrets:
+      - jwt_secret
+    ports:
+      - "${P2P_BIND_IP:-0.0.0.0}:9000:9000/tcp"
+      - "${P2P_BIND_IP:-0.0.0.0}:9000:9000/udp"
+      - "127.0.0.1:5051:5051/tcp"
+    networks:
+      - gnosis_private
+    logging:
+      driver: local
+      options:
+        max-size: "20m"
+        max-file: "5"
+
+secrets:
+  jwt_secret:
+    file: "${JWT_SECRET_FILE:?Set JWT_SECRET_FILE to a locally generated JWT secret file}"
+
+volumes:
+  erigon_data:
+  teku_data:
+
+networks:
+  gnosis_private:
+    driver: bridge
