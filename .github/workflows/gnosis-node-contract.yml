@@ -55,5 +55,5 @@ jobs:
           P2P_BIND_IP=127.0.0.1
           JWT_SECRET_FILE=.local/secrets/jwt.hex
           EOF
-          docker compose --env-file .env config --quiet
-          echo "Compose model validation passed; no image pull or container start occurred."
+          bash scripts/validate-staging.sh
+          echo "Preflight passed; no image pull or container start occurred."
