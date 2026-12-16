@@ -47,18 +47,18 @@ This Compose profile uses the clients' built-in Gnosis network selection (`--cha
 - Teku metrics `8008`: not published to the host.
 - Erigon P2P `30303/tcp` and `30303/udp`; Teku P2P `9000/tcp` and `9000/udp`: published on `P2P_BIND_IP`, default `0.0.0.0`. Configure the host firewall and public-IP/NAT rules deliberately. Do not open RPC, REST, metrics, or Engine API ports publicly.
 
-The JWT file is mounted read-only as a Compose secret. It must be generated locally and must never be committed or pasted into logs/issues. The local secret file is owner-readable only.
+The JWT file is mounted read-only as a Compose secret. It must be generated locally and must never be committed or pasted into logs/issues. The local secret file is owner-readable only. Both containers run as the configured `PUID:PGID`, and the secret must be owned by that UID. The data directories are bind-mounted from `.local/data/` so the same unprivileged host UID can write persistent data.
 
 ## Local preparation and preflight
 
 From this directory:
 
-1. Copy `.env.example` to `.env` and replace both image placeholders with verified immutable image digests.
-2. Run `./scripts/prepare-local.sh` to create a random local Engine API JWT secret. The script refuses to overwrite an existing secret.
-3. Review the `.env` platform, UID/GID, and P2P bind address.
+1. Run `./scripts/prepare-local.sh`. It creates `.env` if absent, sets `PUID` and `PGID` to the current host user's numeric IDs, creates private data directories, and generates a random local Engine API JWT secret. It refuses to overwrite an existing secret.
+2. Replace both image placeholders in `.env` with verified immutable image digests.
+3. If `.env` already existed, set `PUID=$(id -u)` and `PGID=$(id -g)` on a Linux host so the containers can read the secret and write their bind-mounted data directories. Review the P2P bind address and platform.
 4. Run `./scripts/validate-staging.sh`.
 
-The preflight requires Docker Compose v2 and Python 3. It verifies image reference syntax, secret location/permissions/format, and Compose configuration. It does not pull, start, sync, deploy, or change infrastructure.
+The preflight requires Docker Compose v2 and Python 3. It verifies image reference syntax, secret location/ownership/permissions/format, required local data directories, and Compose configuration. It does not pull, start, sync, deploy, or change infrastructure.
 
 To obtain candidate registry manifest digests for independent review, inspect the exact version tags with your trusted registry tooling, for example:
 
