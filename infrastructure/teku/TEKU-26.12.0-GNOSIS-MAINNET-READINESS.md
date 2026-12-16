@@ -167,14 +167,14 @@ Consequences for this implementation:
 
 | Gate | Updated evidence requirement | Status |
 |---|---|---|
-| T1 — Release provenance | Teku evidence retained; Erigon release, commit, checksum and immutable image digest independently recorded | PARTIAL |
-| T2 — Network configuration | Immutable Gnosis config revision, matching genesis/bootnodes, Teku compatibility | OPEN |
-| T3 — Execution layer | Erigon exact release selected; `--externalcl`; JWT-protected Engine API; Teku/Erigon compatibility tested | OPEN |
-| T4 — Storage and recovery | Erigon pruning mode explicitly selected; persistent storage and restore rehearsal | OPEN |
+| T1 — Release provenance | Teku publication metadata and Erigon/Teku immutable image digests independently verified | PARTIAL — Erigon release metadata recorded; Teku timestamp discrepancy open; image digests absent |
+| T2 — Network configuration | Immutable Gnosis config revision, matching genesis/bootnodes, client configuration equivalence | PARTIAL — source revision/blob identities recorded; equivalence not tested |
+| T3 — Execution layer | Erigon v3.8.3 candidate, `--externalcl`, JWT-protected Engine API and Teku/Erigon compatibility | PARTIAL — Compose definition prepared; runtime test open |
+| T4 — Storage and recovery | Explicit pruning modes, persistent storage, backup and restore rehearsal | PARTIAL — bind mounts/modes specified; capacity and recovery test open |
 | T5 — API compatibility | Teku 26.12.0 Beacon API changes and EL/CL Engine API compatibility tested | OPEN |
-| T6 — Runtime compatibility | Exact Erigon/Teku binaries or image digests, host runtime, flags and resource profile tested | OPEN |
-| T7 — Staging | Isolated Gnosis staging sync, restart, Engine API reconnection, metrics and recovery evidence | OPEN |
-| T8 — Production change control | Independent review, lifecycle/EEZ transition plan, rollback and explicit authorization | OPEN |
+| T6 — Runtime compatibility | Exact image digests, CLI flags, host runtime and platform tested | OPEN |
+| T7 — Staging | Isolated Gnosis node start, sync, restart, metrics and recovery evidence | OPEN — no containers started |
+| T8 — Production change control | Independent review, lifecycle/rollback plan, approvers and explicit authorization | OPEN |
 
 **Architecture selection is not a gate pass.** No staging sync, runtime compatibility test, Engine API handshake, or production approval is claimed by this decision.
 
