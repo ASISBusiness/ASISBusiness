@@ -54,13 +54,21 @@ if not any(resolved.parent == base for base in allowed):
     raise SystemExit("ERROR: JWT_SECRET_FILE must be directly inside .local/secrets/.")
 if not resolved.is_file():
     raise SystemExit("ERROR: JWT secret file is missing. Run scripts/prepare-local.sh.")
+for key in ("PUID", "PGID"):
+    if not values.get(key, "").isdigit():
+        raise SystemExit(f"ERROR: {key} must be a numeric host UID/GID.")
+if resolved.stat().st_uid != int(values["PUID"]):
+    raise SystemExit("ERROR: JWT secret owner UID must match PUID used by both containers.")
 mode = stat.S_IMODE(resolved.stat().st_mode)
 if mode & 0o077:
     raise SystemExit("ERROR: JWT secret permissions are too broad; require owner-only permissions (0400 or 0600).")
 secret = resolved.read_text(encoding="ascii").strip()
 if not re.fullmatch(r"[0-9a-fA-F]{64}", secret):
     raise SystemExit("ERROR: JWT secret must contain exactly 32 bytes encoded as 64 hexadecimal characters.")
-print("Local environment and JWT secret checks: PASS")
+for data_dir in (Path(".local/data/erigon"), Path(".local/data/teku")):
+    if not data_dir.is_dir():
+        raise SystemExit(f"ERROR: persistent data directory is missing: {data_dir}. Run scripts/prepare-local.sh.")
+print("Local environment, persistent directories, and JWT secret checks: PASS")
 PY
 
 docker compose --env-file .env config --quiet
