@@ -58,7 +58,7 @@ From this directory:
 3. If `.env` already existed, set `PUID=$(id -u)` and `PGID=$(id -g)` on a Linux host so the containers can read the secret and write their bind-mounted data directories. Review the P2P bind address and platform.
 4. Run `bash scripts/validate-staging.sh`.
 
-The preflight requires Docker Compose v2 and Python 3. It verifies image reference syntax, secret location/ownership/permissions/format, required local data directories, and Compose configuration. It does not pull, start, sync, deploy, or change infrastructure.
+The preflight requires Docker Compose v2 and Python 3. It verifies image reference syntax, secret location/ownership/permissions/format, required local data directories, and Compose configuration. It does not pull, start, sync, deploy, or change infrastructure. The test-only workflow `.github/workflows/gnosis-node-contract.yml` runs the static contract suite, shell/Python syntax checks, and a Compose model render with dummy digests; it has no deployment or container-start steps.
 
 To obtain candidate registry manifest digests for independent review, inspect the exact version tags with your trusted registry tooling, for example:
 
