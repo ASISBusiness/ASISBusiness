@@ -1,0 +1,59 @@
+name: Gnosis Node Package Contract
+
+on:
+  pull_request:
+    paths:
+      - "infrastructure/gnosis-node/**"
+      - ".github/workflows/gnosis-node-contract.yml"
+  push:
+    branches:
+      - "feature/teku-26.12.0-gnosis-mainnet-readiness"
+    paths:
+      - "infrastructure/gnosis-node/**"
+      - ".github/workflows/gnosis-node-contract.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    name: Static and Compose configuration checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run static safety contract tests
+        run: python -m unittest discover -s infrastructure/gnosis-node/tests -v
+
+      - name: Check shell and Python syntax
+        run: |
+          bash -n infrastructure/gnosis-node/scripts/prepare-local.sh
+          bash -n infrastructure/gnosis-node/scripts/validate-staging.sh
+          python -m py_compile infrastructure/gnosis-node/scripts/check-health.py
+
+      - name: Validate Docker Compose model without pulling or starting containers
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd infrastructure/gnosis-node
+          mkdir -p .local/secrets .local/data/erigon .local/data/teku
+          chmod 700 .local .local/secrets .local/data .local/data/erigon .local/data/teku
+          printf '%064d' 0 > .local/secrets/jwt.hex
+          chmod 400 .local/secrets/jwt.hex
+          cat > .env <<EOF
+          ERIGON_IMAGE=docker.io/erigontech/erigon@sha256:0000000000000000000000000000000000000000000000000000000000000000
+          TEKU_IMAGE=docker.io/consensys/teku@sha256:0000000000000000000000000000000000000000000000000000000000000000
+          TARGET_PLATFORM=linux/amd64
+          PUID=$(id -u)
+          PGID=$(id -g)
+          P2P_BIND_IP=127.0.0.1
+          JWT_SECRET_FILE=.local/secrets/jwt.hex
+          EOF
+          docker compose --env-file .env config --quiet
+          echo "Compose model validation passed; no image pull or container start occurred."
