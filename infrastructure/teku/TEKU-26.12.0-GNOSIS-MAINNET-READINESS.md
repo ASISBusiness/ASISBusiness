@@ -7,7 +7,7 @@
 
 ## 1. Repository and change boundary
 
-This document is a readiness record only. It does not install or run Teku, create cloud resources, change AWS or Bitbucket settings, configure a live node, import validator keys, submit deposits, sign messages, or enable validator duties.
+This readiness record and its companion Docker Compose package are preparation artifacts only. They do not install or run Teku, create cloud resources, change AWS or Bitbucket settings, configure a live node, import validator keys, submit deposits, sign messages, or enable validator duties.
 
 The parent branch `oidc-migration` contains a CloudFormation deployment gate, not a Teku node service. This feature branch now contains a non-production Docker Compose package under `infrastructure/gnosis-node/`. It is a fail-closed preparation package: immutable image digests and release provenance remain unresolved, and no runtime validation or node start has been performed. No Kubernetes workload, systemd unit, or validator service is included.
 
@@ -57,21 +57,23 @@ The supplied Gnosis documentation and the canonical Gnosis Chain configuration i
 
 Canonical network configuration repository: https://github.com/gnosischain/configs/
 
-**Required before deployment:** resolve and record an immutable commit for the Gnosis configuration and obtain the matching genesis material and bootnode configuration from that same reviewed revision. Do not deploy from an unpinned `main` branch URL. Verify Teku's supported custom-network configuration mechanism and exact CLI syntax against the selected Teku binary; this document does not assume that a network alias or command-line flag is supported.
+**Recorded in the companion package:** immutable Gnosis configuration revision `2dd5746292ca298ae0695f1ee221098074574e04` and the blob identities for `config.yaml`, `genesis.json`, `genesis.ssz`, and both bootnode files. Do not deploy from an unpinned `main` branch URL. The Compose package uses built-in `gnosis` network selectors; client configuration equivalence against this pinned revision remains unverified and must be tested before staging.
 
 ## 5. Architecture prerequisites
 
-The following information is not present in this repository and must be supplied and reviewed before writing a runnable deployment:
+Docker Compose has been selected for the non-production package under `infrastructure/gnosis-node/`. The package is a fail-closed preparation artifact, not an approved runtime deployment.
 
-- Hosting target: VM/systemd, Docker Compose, Kubernetes, or another explicitly selected platform.
-- Execution client and version, its authenticated Engine API endpoint, and JWT-secret delivery mechanism.
-- Gnosis consensus configuration revision, genesis file, bootnodes, and checkpoint-sync source.
-- Persistent storage location, capacity, backup/restore process, and explicitly selected data-storage mode.
-- Network ingress/egress policy, P2P ports, firewall ownership, and RPC/API exposure policy.
-- Monitoring destination, alert thresholds, log retention, and on-call ownership.
-- Whether this is a beacon node only or whether a separately governed validator client is in scope.
+The following items remain open before any staging start:
 
-Do not expose authenticated Engine API, validator/key-manager APIs, metrics, or administrative endpoints publicly. Keep credentials outside Git and use the hosting platform's secret-management facility.
+- Execution client: Erigon v3.8.3 is the candidate release; its immutable container digest and exact runtime compatibility remain unverified.
+- Consensus client: Teku 26.12.0 is intended; its release publication timestamp discrepancy and immutable image digest remain unresolved.
+- Network identity: a pinned Gnosis configuration revision and source blob identities are recorded in the companion package README; built-in client configuration equivalence and checkpoint-sync trust remain unverified.
+- Storage: local persistent bind mounts and pruning modes are specified; host capacity, filesystem, backup/restore and recovery remain unverified.
+- Network: P2P ports and loopback-only RPC/REST bindings are specified; host firewall, public-IP/NAT and advertised-address ownership remain unverified.
+- Monitoring: metrics are enabled but not published to the host; monitoring destination, alert thresholds, retention and on-call ownership remain open.
+- Scope: beacon node only. No validator client or validator duties are included.
+
+Do not expose authenticated Engine API, validator/key-manager APIs, metrics, or administrative endpoints publicly. Keep credentials outside Git and use the host secret file with owner-only permissions.
 
 ## 6. Validator and signing safeguards
 
@@ -174,7 +176,7 @@ Consequences for this implementation:
 | T7 — Staging | Isolated Gnosis staging sync, restart, Engine API reconnection, metrics and recovery evidence | OPEN |
 | T8 — Production change control | Independent review, lifecycle/EEZ transition plan, rollback and explicit authorization | OPEN |
 
-**Architecture selection is not a gate pass.** No staging sync, runtime test, compatibility test, or production approval is claimed by this decision.
+**Architecture selection is not a gate pass.** No staging sync, runtime compatibility test, Engine API handshake, or production approval is claimed by this decision.
 
 
 ## 11. Docker Compose package preparation record
@@ -190,6 +192,7 @@ Files prepared:
 - `scripts/validate-staging.sh` — local input checks and Docker Compose configuration validation only.
 - `scripts/check-health.py` — read-only loopback health probes for Erigon chain ID 100 and Teku liveness/sync API.
 - `tests/test_contract.py` — static configuration safety assertions.
+- `.github/workflows/gnosis-node-contract.yml` — test-only workflow; no deployment permissions or container start.
 - Root `.gitignore` — ignores local `.env` and `.local/` secrets/data.
 
 **Fail-closed artifact policy:** the Compose file requires full `repository@sha256:<64-hex>` image references. The example file contains placeholders, and the preflight rejects placeholders and mutable tags. The Erigon release tarball checksum does not substitute for an image digest. The Teku GitHub release API response observed during preparation reports `published_at=2026-12-16T00:10:33Z`, which is later than the system date 2026-12-15; this discrepancy must be reconciled before its image can be approved.
@@ -198,8 +201,11 @@ Files prepared:
 
 **Validation evidence status:**
 - Repository files committed and re-fetched: VERIFIED.
-- Static Python tests: NOT RUN in this repository operation.
-- Docker Compose schema/config validation: NOT RUN; no local Docker runtime was invoked.
+- Static contract suite: 7/7 assertions PASS in a temporary local mirror of the fetched Compose/test definitions; no GitHub Actions run has yet been observed.
+- Shell syntax checks: PASS for both shell scripts.
+- Python syntax check: PASS for the health probe.
+- Compose YAML parse and structural checks: PASS using a local YAML parser.
+- Docker Compose CLI schema/config validation: NOT RUN; Docker CLI is unavailable in this execution environment.
 - Image pulls: NOT PERFORMED.
 - Container start or Gnosis sync: NOT PERFORMED.
 - Engine API handshake, Beacon API behavior, restart, backup/restore, and recovery tests: NOT PERFORMED.
