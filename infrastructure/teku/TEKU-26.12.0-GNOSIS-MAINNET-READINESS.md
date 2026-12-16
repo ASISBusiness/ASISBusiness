@@ -85,7 +85,7 @@ A beacon-client upgrade is not permission to activate validators, make deposits,
 
 | Gate | Evidence required | Current status |
 |---|---|---|
-| T1 — Release provenance | Recheck Teku publication metadata; verify Erigon/Teku immutable image digests and release provenance | PARTIAL — Erigon v3.8.3 and Teku 26.12.0 release metadata recorded; Teku publication timestamp normalized to Eastern Time; both Docker image digests absent |
+| T1 — Release provenance | Verify Erigon/Teku immutable image digests and release provenance | PARTIAL — release metadata recorded; Teku timestamp reconciled to Eastern Time; both Docker image digests absent |
 | T2 — Network configuration | Pinned Gnosis config commit, matching genesis/bootnodes, client configuration equivalence | PARTIAL — config source revision/blob identities recorded; client equivalence not tested |
 | T3 — Execution layer | Erigon external-CL mode, Engine API compatibility, protected JWT delivery | PARTIAL — Compose definition prepared; runtime/Engine API test not performed |
 | T4 — Storage and recovery | Explicit Erigon/Teku storage modes, persistent directories, backup/restore rehearsal | PARTIAL — local bind mounts and modes specified; capacity and recovery test open |
@@ -220,3 +220,15 @@ Files prepared:
 The official GitHub Releases API record for Teku tag `26.12.0` was re-fetched during this review. It reports `created_at=2026-12-15T23:12:12Z` and `published_at=2026-12-16T00:10:33Z`. On December 15, New York observes Eastern Standard Time (UTC−05:00), so these normalize to `2026-12-15 18:12:12 EST` and `2026-12-15 19:10:33 EST`. The earlier date-only comparison incorrectly treated the UTC calendar date as the local calendar date. **Timestamp discrepancy: RECONCILED by timezone normalization.** The GitHub API release asset record also confirms the `teku-26.12.0.tar.gz` SHA-256 `770fcb8f86d3d6a07f86b72ff4ce2f5796b0f7e5f13a0b446e203253027a9ece`. This is an archive digest, not a Docker image digest. The Teku Docker image digest and Erigon v3.8.3 Docker image digest remain **OPEN / NOT VERIFIED**; no image pull was performed. Release provenance is therefore PARTIAL, not passed.
 
 Evidence source: official GitHub Releases API record for `Consensys-Incorporated/teku`, tag `26.12.0`, fetched 2026-12-15. No container registry digest was inferred from a release asset checksum.
+
+
+## 13. Registry digest verification attempt — 2026-12-15
+
+The public Docker Hub repository pages for `consensys/teku` and `erigontech/erigon` were reviewed. The available indexed page data exposed only a shortened digest for a moving `latest`/`main-latest` tag, not the full manifest digest for the exact release tags `26.12.0` and `v3.8.3`. The Docker Registry API documentation confirms that a manifest digest is obtained from the registry manifest endpoint and that the `Docker-Content-Digest` response header identifies it. A registry-authenticated exact-tag manifest/HEAD verification was not performed in this environment. Accordingly:
+
+- `consensys/teku:26.12.0`: exact manifest digest **NOT VERIFIED**.
+- `erigontech/erigon:v3.8.3`: exact manifest digest **NOT VERIFIED**.
+- No shortened search-result digest or archive checksum has been promoted to a Compose image reference.
+- Both fail-closed placeholders remain in `docker-compose.yml`; no image pull or container start was performed.
+
+This is an evidence limitation, not proof that either tag is absent. The next evidence step is an authorized operator's read-only registry manifest inspection for the exact tags and target platform, preserving the full registry response, media type, platform manifest digest, and (if multi-platform) index digest. Until that evidence is reviewed, T1 remains PARTIAL and staging remains NOT AUTHORIZED.
