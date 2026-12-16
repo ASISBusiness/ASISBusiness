@@ -19,11 +19,11 @@ class ComposeSafetyContract(unittest.TestCase):
         self.assertIn("--externalcl", COMPOSE)
         self.assertIn("--authrpc.jwtsecret=/run/secrets/jwt_secret", COMPOSE)
         self.assertIn("--ee-jwt-secret-file=/run/secrets/jwt_secret", COMPOSE)
-        self.assertIn("file: \"\${JWT_SECRET_FILE", COMPOSE)
+        self.assertIn('file: "${JWT_SECRET_FILE', COMPOSE)
 
     def test_engine_api_is_not_published(self):
         self.assertIn("--authrpc.port=8551", COMPOSE)
-        self.assertNotRegex(COMPOSE, r'["\'](?:\d{1,3}\.){3}\d{1,3}:8551:8551')
+        self.assertNotIn("8551:8551", COMPOSE)
         self.assertIn('"127.0.0.1:8545:8545/tcp"', COMPOSE)
 
     def test_admin_apis_are_loopback_bound_on_host(self):
@@ -39,6 +39,11 @@ class ComposeSafetyContract(unittest.TestCase):
         self.assertIn("--chain=gnosis", COMPOSE)
         self.assertIn("--network=gnosis", COMPOSE)
         self.assertIn("--externalcl", COMPOSE)
+
+    def test_persistent_data_is_local_and_secret_is_not_in_git(self):
+        self.assertIn("./.local/data/erigon:/home/erigon/data", COMPOSE)
+        self.assertIn("./.local/data/teku:/data", COMPOSE)
+        self.assertNotIn("jwt.hex:", COMPOSE)
 
 
 if __name__ == "__main__":
