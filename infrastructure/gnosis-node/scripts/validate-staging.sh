@@ -68,6 +68,8 @@ if not re.fullmatch(r"[0-9a-fA-F]{64}", secret):
 for data_dir in (Path(".local/data/erigon"), Path(".local/data/teku")):
     if not data_dir.is_dir():
         raise SystemExit(f"ERROR: persistent data directory is missing: {data_dir}. Run scripts/prepare-local.sh.")
+    if data_dir.stat().st_uid != int(values["PUID"]):
+        raise SystemExit(f"ERROR: persistent data directory owner UID must match PUID: {data_dir}")
 print("Local environment, persistent directories, and JWT secret checks: PASS")
 PY
 
