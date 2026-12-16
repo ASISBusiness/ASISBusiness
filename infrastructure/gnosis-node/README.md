@@ -19,7 +19,7 @@ Erigon's v3.8.3 release is marked recommended by upstream. Its GitHub release as
 
 **Image digests are intentionally not guessed.** Both `ERIGON_IMAGE` and `TEKU_IMAGE` must be replaced with full `repository@sha256:<64-hex>` references in the local, ignored `.env` file. The preflight rejects mutable tags and placeholders.
 
-The Teku release API response observed during preparation reports `published_at=2026-12-16T00:10:33Z`, later than the system date used for this preparation (2026-12-15). Treat Teku release publication provenance as unresolved until independently reconciled. Do not promote the image pin or run the stack while that discrepancy remains open.
+The official Teku GitHub Releases API record reports `created_at=2026-12-15T23:12:12Z` and `published_at=2026-12-16T00:10:33Z` (UTC). Both timestamps normalize to December 15, 2026 in New York (EST): 18:12:12 and 19:10:33, respectively. The apparent one-day discrepancy was a UTC-versus-Eastern calendar-date difference and is recorded as RECONCILED in the readiness document. The official release asset SHA-256 is recorded there as well; it is not a Docker image digest. The Teku and Erigon Docker registry manifest digests remain unverified. Do not replace placeholders, pull images, or run the stack until exact registry digests and provenance are independently verified.
 
 ## Gnosis configuration provenance
 
