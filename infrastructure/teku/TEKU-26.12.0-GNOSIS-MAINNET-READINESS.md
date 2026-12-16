@@ -111,3 +111,67 @@ No gate is considered passed merely because a configuration file was written. Pr
 **Live node changes: NONE.**
 
 Next implementation step is to select the hosting platform and execution client, then build a non-production deployment package with pinned upstream artifacts and automated configuration/API checks. Only after staging evidence and independent review should a separate production change request be considered.
+
+
+## 10. Architecture decision addendum — Erigon + Teku
+
+**Decision:** Erigon is the selected execution client for the non-production pairing with Teku 26.12.0. This supersedes the earlier open execution-client selection. The selection is based on Gnosis Chain's current operator documentation, which identifies Nethermind as holding a supermajority client position and explicitly suggests considering Erigon. Gnosis documentation lists Erigon as a supported execution client and Teku as a supported consensus client.
+
+Evidence:
+- Gnosis execution-client guidance: https://docs.gnosis.io/node/manual/execution/nethermind
+- Gnosis Erigon guide: https://docs.gnosis.io/node/manual/execution/erigon
+- Gnosis interactive guide (execution and consensus client choices): https://docs.gnosis.io/node/manual
+- Erigon external-consensus guidance: https://docs.erigon.tech/staking/external-consensus-client-as-validator
+- Erigon CLI reference: https://docs.erigon.tech/fundamentals/configuring-erigon
+
+### 10.1 Required Erigon pairing behavior
+
+Erigon enables its embedded consensus client, Caplin, by default. Because this architecture intentionally uses Teku as the separate consensus client, Erigon must be configured for an external consensus client using `--externalcl`. Do not run Erigon's embedded Caplin and Teku as competing consensus layers for this node.
+
+The Erigon external-consensus configuration must be validated against the exact pinned Erigon release. At minimum, confirm:
+- `--externalcl` is active.
+- The Engine API endpoint is bound only to the private node network or loopback as appropriate.
+- JWT authentication is enabled and the same secret is mounted read-only into Erigon and Teku through the host secret manager.
+- The Engine API is not exposed to the public internet.
+- The Erigon data directory and pruning mode are explicit and persistent.
+- Teku uses the reviewed Gnosis network configuration, matching genesis material, and reviewed checkpoint-sync source.
+
+The official Erigon documentation describes the Engine API as the external consensus client's authenticated communication path and documents JWT authentication. Do not copy example settings that bind the Engine API to `0.0.0.0` unless a separately reviewed private-network boundary requires it.
+
+### 10.2 Version and artifact pinning
+
+**Erigon version: NOT YET SELECTED.** Do not use `latest`, a floating tag, or an unpinned image. Before staging, record the exact release tag, source commit, release provenance, container image digest, and any published checksum/signature evidence. Verify that the selected Erigon release supports Gnosis Mainnet and the required Engine API methods used by Teku 26.12.0.
+
+The Erigon docs currently show version-specific examples, but an example version is not approval to adopt that version. Select the version only after reviewing the release notes, Gnosis network support, and compatibility tests.
+
+### 10.3 Gnosis EEZ transition lifecycle constraint
+
+Gnosis documentation states that Gnosis Chain continues as a proof-of-stake Layer 1 until the mainnet fork. Before activation, RPC/archive node operators continue running both execution and consensus clients. After activation, the execution client remains and the consensus-layer client is no longer needed. The current official timeline page does not publish a mainnet activation date; a Gnosis Q3 2026 report describes a Spring 2027 relaunch target. Treat that target as planning context, not a confirmed activation date.
+
+Evidence:
+- Operator transition instructions: https://docs.gnosis.io/validators/eez-transition
+- Official transition timeline: https://docs.gnosis.io/eez/timeline
+- Gnosis Q3 2026 report: https://forum.gnosis.io/t/gnosis-ltd-quarterly-report-q3-2026/12871
+
+Consequences for this implementation:
+- Treat Teku + Erigon as a transitional Gnosis Chain L1 node architecture, not an assumed long-lived post-fork architecture.
+- Keep the Teku service separable so it can be retired under a future, separately approved transition plan.
+- Preserve the Erigon execution data and verify the post-fork execution-client compatibility path before the fork.
+- Do not assume today's Gnosis L1 genesis, bootnodes, Engine API assumptions, or node topology automatically describe Gnosis EEZ after activation.
+- Add a pre-fork review gate for official activation parameters, migration instructions, client support, RPC behavior, and data-retention requirements.
+- No automatic shutdown, upgrade, migration, or service removal is authorized by this document.
+
+### 10.4 Revised gate statuses
+
+| Gate | Updated evidence requirement | Status |
+|---|---|---|
+| T1 — Release provenance | Teku evidence retained; Erigon release, commit, checksum and immutable image digest independently recorded | PARTIAL |
+| T2 — Network configuration | Immutable Gnosis config revision, matching genesis/bootnodes, Teku compatibility | OPEN |
+| T3 — Execution layer | Erigon exact release selected; `--externalcl`; JWT-protected Engine API; Teku/Erigon compatibility tested | OPEN |
+| T4 — Storage and recovery | Erigon pruning mode explicitly selected; persistent storage and restore rehearsal | OPEN |
+| T5 — API compatibility | Teku 26.12.0 Beacon API changes and EL/CL Engine API compatibility tested | OPEN |
+| T6 — Runtime compatibility | Exact Erigon/Teku binaries or image digests, host runtime, flags and resource profile tested | OPEN |
+| T7 — Staging | Isolated Gnosis staging sync, restart, Engine API reconnection, metrics and recovery evidence | OPEN |
+| T8 — Production change control | Independent review, lifecycle/EEZ transition plan, rollback and explicit authorization | OPEN |
+
+**Architecture selection is not a gate pass.** No staging sync, runtime test, compatibility test, or production approval is claimed by this decision.
