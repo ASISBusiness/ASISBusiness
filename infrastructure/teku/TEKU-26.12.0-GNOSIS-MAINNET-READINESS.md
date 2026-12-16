@@ -9,7 +9,7 @@
 
 This document is a readiness record only. It does not install or run Teku, create cloud resources, change AWS or Bitbucket settings, configure a live node, import validator keys, submit deposits, sign messages, or enable validator duties.
 
-The parent branch `oidc-migration` contains a CloudFormation deployment gate, not a Teku node service. The repository currently has no Teku container definition, Kubernetes workload, systemd unit, node configuration, execution-client service, or validator service. A deployment target and ownership model must be selected and reviewed before implementation.
+The parent branch `oidc-migration` contains a CloudFormation deployment gate, not a Teku node service. This feature branch now contains a non-production Docker Compose package under `infrastructure/gnosis-node/`. It is a fail-closed preparation package: immutable image digests and release provenance remain unresolved, and no runtime validation or node start has been performed. No Kubernetes workload, systemd unit, or validator service is included.
 
 ## 2. Upstream release evidence
 
@@ -83,14 +83,14 @@ A beacon-client upgrade is not permission to activate validators, make deposits,
 
 | Gate | Evidence required | Current status |
 |---|---|---|
-| T1 — Release provenance | Recheck release metadata, commit signature, asset digest, and immutable container digest | PARTIAL — commit verified; tag unsigned; container digest not recorded |
-| T2 — Network configuration | Pinned Gnosis config commit, matching genesis/bootnodes, Teku config compatibility | OPEN |
-| T3 — Execution layer | Named execution client, Engine API compatibility, protected JWT delivery | OPEN |
-| T4 — Storage and recovery | Existing storage mode identified; consistent backup and restore rehearsal | OPEN |
-| T5 — API compatibility | Blob 404 handling and numeric error-index parsing tested | OPEN |
-| T6 — Runtime compatibility | Removed flags checked; exact binary/JDK/container runtime tested | OPEN |
-| T7 — Staging | Isolated Gnosis-compatible staging node, sync, restart, metrics, and recovery evidence | OPEN |
-| T8 — Production change control | Reviewed deployment plan, maintenance/rollback plan, approvers, and explicit authorization | OPEN |
+| T1 — Release provenance | Recheck Teku publication metadata; verify Erigon/Teku immutable image digests and release provenance | PARTIAL — Erigon v3.8.3 release metadata recorded; Teku timestamp discrepancy open; image digests absent |
+| T2 — Network configuration | Pinned Gnosis config commit, matching genesis/bootnodes, client configuration equivalence | PARTIAL — config source revision/blob identities recorded; client equivalence not tested |
+| T3 — Execution layer | Erigon external-CL mode, Engine API compatibility, protected JWT delivery | PARTIAL — Compose definition prepared; runtime/Engine API test not performed |
+| T4 — Storage and recovery | Explicit Erigon/Teku storage modes, persistent directories, backup/restore rehearsal | PARTIAL — local bind mounts and modes specified; capacity and recovery test open |
+| T5 — API compatibility | Teku Beacon API changes and EL/CL Engine API compatibility tested | OPEN |
+| T6 — Runtime compatibility | Exact binary/image digests, CLI flags, host runtime and platform tested | OPEN |
+| T7 — Staging | Isolated Gnosis node start, sync, restart, metrics and recovery evidence | OPEN — no containers started |
+| T8 — Production change control | Independent review, lifecycle/rollback plan, approvers and explicit authorization | OPEN |
 
 No gate is considered passed merely because a configuration file was written. Preserve command output, test reports, timestamps, artifact digests, and the exact source commit for each executed validation.
 
@@ -110,7 +110,7 @@ No gate is considered passed merely because a configuration file was written. Pr
 **AWS/Bitbucket changes: NONE.**  
 **Live node changes: NONE.**
 
-Next implementation step is to select the hosting platform and execution client, then build a non-production deployment package with pinned upstream artifacts and automated configuration/API checks. Only after staging evidence and independent review should a separate production change request be considered.
+The non-production Docker Compose package has been prepared under `infrastructure/gnosis-node/`. Next steps are to reconcile the Teku release timestamp, independently resolve both image digests, verify CLI and Engine API compatibility, and execute the static contract tests and Docker Compose preflight in a controlled development environment. A separate approval is required before any isolated staging node is started.
 
 
 ## 10. Architecture decision addendum — Erigon + Teku
@@ -140,9 +140,9 @@ The official Erigon documentation describes the Engine API as the external conse
 
 ### 10.2 Version and artifact pinning
 
-**Erigon version: NOT YET SELECTED.** Do not use `latest`, a floating tag, or an unpinned image. Before staging, record the exact release tag, source commit, release provenance, container image digest, and any published checksum/signature evidence. Verify that the selected Erigon release supports Gnosis Mainnet and the required Engine API methods used by Teku 26.12.0.
+**Erigon candidate: v3.8.3.** GitHub release metadata identifies tagged commit `0c8ba465bd6377e548dc7ab573adb43c1d6f0cd0` and reports the release as recommended. The Linux amd64 tarball SHA-256 is `86281aa7b1f1829e46d2ee3244a74bf075c4978bc83c5e7621f93a0c59c1f704`. This is an archive digest, not a Docker image digest. The image digest remains unresolved. Do not use `latest`, a floating tag, or an unpinned image.
 
-The Erigon docs currently show version-specific examples, but an example version is not approval to adopt that version. Select the version only after reviewing the release notes, Gnosis network support, and compatibility tests.
+The Erigon docs list Gnosis Mainnet as `--chain=gnosis` and document external consensus mode. The exact v3.8.3 CLI, Engine API method compatibility with Teku 26.12.0, and the container runtime remain to be tested.
 
 ### 10.3 Gnosis EEZ transition lifecycle constraint
 
@@ -175,3 +175,33 @@ Consequences for this implementation:
 | T8 — Production change control | Independent review, lifecycle/EEZ transition plan, rollback and explicit authorization | OPEN |
 
 **Architecture selection is not a gate pass.** No staging sync, runtime test, compatibility test, or production approval is claimed by this decision.
+
+
+## 11. Docker Compose package preparation record
+
+**Package path:** `infrastructure/gnosis-node/`  
+**Target architecture:** Erigon execution client + Teku beacon node, Gnosis Mainnet, non-validator only.  
+**Operating mode:** PREPARATION ONLY; no container pull, start, sync, or deployment performed.
+
+Files prepared:
+- `docker-compose.yml` — Erigon external-consensus mode, Teku beacon node, JWT secret mount, persistent local bind mounts, private Engine API, loopback-only JSON-RPC/Beacon REST, P2P mappings.
+- `.env.example` — fail-closed digest placeholders and local UID/GID/platform settings.
+- `scripts/prepare-local.sh` — local JWT generation and private data-directory setup; refuses to overwrite an existing secret.
+- `scripts/validate-staging.sh` — local input checks and Docker Compose configuration validation only.
+- `scripts/check-health.py` — read-only loopback health probes for Erigon chain ID 100 and Teku liveness/sync API.
+- `tests/test_contract.py` — static configuration safety assertions.
+- Root `.gitignore` — ignores local `.env` and `.local/` secrets/data.
+
+**Fail-closed artifact policy:** the Compose file requires full `repository@sha256:<64-hex>` image references. The example file contains placeholders, and the preflight rejects placeholders and mutable tags. The Erigon release tarball checksum does not substitute for an image digest. The Teku GitHub release API response observed during preparation reports `published_at=2026-12-16T00:10:33Z`, which is later than the system date 2026-12-15; this discrepancy must be reconciled before its image can be approved.
+
+**Network boundary:** Engine API port 8551 is not published to the host. Erigon JSON-RPC 8545 and Teku REST 5051 are loopback-only. Metrics are not host-published. P2P ports are mapped to the configured bind IP and require a separately reviewed host firewall/NAT policy.
+
+**Validation evidence status:**
+- Repository files committed and re-fetched: VERIFIED.
+- Static Python tests: NOT RUN in this repository operation.
+- Docker Compose schema/config validation: NOT RUN; no local Docker runtime was invoked.
+- Image pulls: NOT PERFORMED.
+- Container start or Gnosis sync: NOT PERFORMED.
+- Engine API handshake, Beacon API behavior, restart, backup/restore, and recovery tests: NOT PERFORMED.
+
+**Decision:** package preparation is recorded; staging start remains NOT AUTHORIZED; production deployment remains WITHHELD; validator activation/signing/deposits remain NOT AUTHORIZED.
