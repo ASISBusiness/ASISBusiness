@@ -112,7 +112,7 @@ No gate is considered passed merely because a configuration file was written. Pr
 **AWS/Bitbucket changes: NONE.**  
 **Live node changes: NONE.**
 
-The non-production Docker Compose package has been prepared under `infrastructure/gnosis-node/`. Next steps are to reconcile the Teku release timestamp, independently resolve both image digests, verify CLI and Engine API compatibility, and execute the static contract tests and Docker Compose preflight in a controlled development environment. A separate approval is required before any isolated staging node is started.
+The non-production Docker Compose package and a test-only GitHub Actions workflow have been prepared under `infrastructure/gnosis-node/` and `.github/workflows/gnosis-node-contract.yml`. The static contract suite passed 7/7 assertions in a temporary local mirror of the fetched sources; shell syntax, Python syntax, and Compose YAML structural checks also passed. Docker Compose CLI validation and a GitHub Actions run have not yet been observed. Next steps are to reconcile the Teku release timestamp, independently resolve both image digests, and verify CLI/Engine API compatibility. A separate approval is required before any isolated staging node is started.
 
 
 ## 10. Architecture decision addendum — Erigon + Teku
@@ -192,7 +192,7 @@ Files prepared:
 - `scripts/validate-staging.sh` — local input checks and Docker Compose configuration validation only.
 - `scripts/check-health.py` — read-only loopback health probes for Erigon chain ID 100 and Teku liveness/sync API.
 - `tests/test_contract.py` — static configuration safety assertions.
-- `.github/workflows/gnosis-node-contract.yml` — test-only workflow; no deployment permissions or container start.
+- `.github/workflows/gnosis-node-contract.yml` — test-only workflow; runs static tests, shell/Python syntax checks, and the fail-closed Compose preflight with dummy digests; no deployment permissions or container start.
 - Root `.gitignore` — ignores local `.env` and `.local/` secrets/data.
 
 **Fail-closed artifact policy:** the Compose file requires full `repository@sha256:<64-hex>` image references. The example file contains placeholders, and the preflight rejects placeholders and mutable tags. The Erigon release tarball checksum does not substitute for an image digest. The Teku GitHub release API response observed during preparation reports `published_at=2026-12-16T00:10:33Z`, which is later than the system date 2026-12-15; this discrepancy must be reconciled before its image can be approved.
@@ -201,11 +201,13 @@ Files prepared:
 
 **Validation evidence status:**
 - Repository files committed and re-fetched: VERIFIED.
-- Static contract suite: 7/7 assertions PASS in a temporary local mirror of the fetched Compose/test definitions; no GitHub Actions run has yet been observed.
+- Static contract suite: 7/7 assertions PASS in a temporary local mirror of the fetched Compose/test definitions.
 - Shell syntax checks: PASS for both shell scripts.
-- Python syntax check: PASS for the health probe.
+- Python syntax check: PASS for the complete health probe.
 - Compose YAML parse and structural checks: PASS using a local YAML parser.
+- GitHub Actions workflow YAML parse and non-deploying structure: PASS using a local YAML parser.
 - Docker Compose CLI schema/config validation: NOT RUN; Docker CLI is unavailable in this execution environment.
+- GitHub Actions run for the current branch head: no run returned by the repository query at verification time.
 - Image pulls: NOT PERFORMED.
 - Container start or Gnosis sync: NOT PERFORMED.
 - Engine API handshake, Beacon API behavior, restart, backup/restore, and recovery tests: NOT PERFORMED.
